@@ -1,0 +1,6 @@
+// remote.mjs <t3> <home> <origin> <version>: another device signs in with a pairing link and asks the service to update
+import cp from 'node:child_process'; const [,,t3,home,origin,v]=process.argv; const p=cp.spawnSync(t3,['pair','--base-dir',home],{encoding:'utf8'}); const token=/#token=([^\s\x1b]+)/.exec(p.stdout+p.stderr)?.[1]; if(!token){console.log('no token',(p.stdout+p.stderr).slice(0,300).replace(/token=\S+/g,'token=…'));process.exit(1)}
+const r=await fetch(origin+'/api/auth/browser-session',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({credential:decodeURIComponent(token)})}); if(!r.ok){console.log('session',r.status);process.exit(1)}
+const ws=new WebSocket(origin.replace(/^http/,'ws')+'/ws?orchestrationProtocol=2',{headers:{cookie:r.headers.get('set-cookie').split(';')[0]}}); const t0=Date.now(); setTimeout(()=>{console.log('no answer');process.exit(1)},240000);
+ws.onopen=()=>ws.send(JSON.stringify({_tag:'Request',id:'1',tag:'server.updateServer',payload:{targetVersion:v},headers:[]}));
+ws.onmessage=e=>{const d=JSON.parse(String(e.data));for(const m of [d].flat()){if(m._tag==='Ping')ws.send(JSON.stringify({_tag:'Pong'}));if(m._tag==='Exit'){console.log(((Date.now()-t0)/1000).toFixed(1)+'s',JSON.stringify(m.exit).slice(0,400));process.exit(0)}}};
