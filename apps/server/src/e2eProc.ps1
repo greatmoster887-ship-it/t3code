@@ -1,0 +1,5 @@
+Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class N{[DllImport("ntdll.dll")]public static extern int NtSuspendProcess(IntPtr h);[DllImport("ntdll.dll")]public static extern int NtResumeProcess(IntPtr h);}'
+while ($null -ne ($l = [Console]::In.ReadLine())) { $a = $l.Split('|'); $r = 0
+  if ($a[0] -eq 'find') { $e = [DateTime]::UtcNow.AddMilliseconds([int]$a[2]); do { foreach ($p in [Diagnostics.Process]::GetProcessesByName('t3')) { try { if ($p.MainModule.FileName -eq $a[1] -and ($a[3] -eq '0' -or $p.Parent.Id -eq [int]$a[3])) { if ($a[4] -eq '1') { [void][N]::NtSuspendProcess($p.Handle) }; $r = $p.Id; break } } catch {} }; if ($r -eq 0 -and [DateTime]::UtcNow -lt $e) { Start-Sleep -Milliseconds 10 } } while ($r -eq 0 -and [DateTime]::UtcNow -lt $e) }
+  else { try { $p = [Diagnostics.Process]::GetProcessById([int]$a[1]); $r = if ($a[0] -eq 'suspend') { [N]::NtSuspendProcess($p.Handle) } else { [N]::NtResumeProcess($p.Handle) } } catch { $r = -1 } }
+  [Console]::Out.WriteLine($r); [Console]::Out.Flush() }
